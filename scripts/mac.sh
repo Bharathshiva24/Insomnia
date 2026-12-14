@@ -156,9 +156,7 @@ try {
   title.setTextColor(INK);
   title.setFrame($.NSMakeRect(16, 60, W - 32, 30));
 
-  const dot = $.NSView.alloc.initWithFrame($.NSMakeRect(17, 42, 9, 9));
-  dot.setWantsLayer(true);
-  dot.layer.setCornerRadius(4.5);
+  const dot = makeLabel('\u25CF', 13, 0.0, GREY, 15, 36, 18, 20);
 
   const statusL = makeLabel('', 13.5, 0.0, INK, 33, 36, W - 49, 20);
   const detailL = makeLabel('', 11.5, 0.0, MUTED, 16, 14, W - 32, 16);
@@ -174,7 +172,7 @@ try {
 
   ui = {
     set: function (on, statusText, detailText) {
-      dot.layer.setBackgroundColor((on ? GREEN : GREY).CGColor);
+      dot.setTextColor(on ? GREEN : GREY);
       statusL.setStringValue(statusText);
       detailL.setStringValue(detailText);
     }
@@ -236,8 +234,11 @@ sleep 2
 if [ "$(pmset -g | awk '/SleepDisabled/{print $2}')" != "1" ] || ! kill -0 "$MENU_PID" 2>/dev/null; then
   echo ""
   echo "  ✗ Insomnia did not start. Running the menu bar icon to show the error:"
-  /usr/bin/osascript -l JavaScript "$DIR/menubar.js" 2>&1 | head -5 &
-  sleep 2
+  /usr/bin/osascript -l JavaScript "$DIR/menubar.js" >"$DIR/error.log" 2>&1 &
+  DPID=$!
+  sleep 3
+  kill "$DPID" 2>/dev/null || true
+  head -8 "$DIR/error.log" | sed 's/^/    /'
   sudo pmset -a disablesleep 0 2>/dev/null || true
   rm -f "$FLAG"
   exit 1
