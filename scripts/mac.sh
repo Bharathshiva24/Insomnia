@@ -129,8 +129,6 @@ function addItem(title, action, enabled) {
 }
 
 const header = addItem('Insomnia', null, false);
-header.setAttributedTitle($.NSAttributedString.alloc.initWithStringAttributes('Insomnia',
-  $.NSDictionary.dictionaryWithObjectForKey($.NSFont.boldSystemFontOfSize(13), $.NSFontAttributeName)));
 const status = addItem('', null, false);
 const detail = addItem('', null, false);
 menu.addItem($.NSMenuItem.separatorItem);
@@ -175,6 +173,17 @@ if ! sudo -v < /dev/tty; then
   echo "  Cancelled. Nothing was changed."; exit 1
 fi
 sudo -b nohup /bin/bash "$DIR/watchdog.sh" "$FLAG" "$MENU_PID" "$DIR/reason" >/dev/null 2>&1
+
+sleep 2
+if [ "$(pmset -g | awk '/SleepDisabled/{print $2}')" != "1" ] || ! kill -0 "$MENU_PID" 2>/dev/null; then
+  echo ""
+  echo "  ✗ Insomnia did not start. Running the menu bar icon to show the error:"
+  /usr/bin/osascript -l JavaScript "$DIR/menubar.js" 2>&1 | head -5 &
+  sleep 2
+  sudo pmset -a disablesleep 0 2>/dev/null || true
+  rm -f "$FLAG"
+  exit 1
+fi
 
 echo ""
 echo "  ✓ Insomnia is on. Look for the eye icon in your menu bar."
