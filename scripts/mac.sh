@@ -1,0 +1,183 @@
+#!/bin/bash
+# Insomnia for macOS — keeps your Mac awake with the lid closed.
+# Run:  curl -fsSL https://raw.githubusercontent.com/Bharathshiva24/Insomnia/main/scripts/mac.sh | bash
+# Off:  curl -fsSL https://raw.githubusercontent.com/Bharathshiva24/Insomnia/main/scripts/mac-off.sh | bash
+#
+# What it does (nothing is installed system-wide):
+#   1. Writes two small files to ~/.insomnia
+#   2. Runs `pmset -a disablesleep 1` (needs your password once)
+#   3. Starts a menu bar eye icon so you can see it is on and turn it off
+#   4. A tiny watcher turns sleep back on when you quit the icon,
+#      or when you are on battery and it drops to 20%.
+
+set -euo pipefail
+
+DIR="$HOME/.insomnia"
+FLAG="$DIR/on"
+mkdir -p "$DIR"
+rm -f "$DIR/reason"
+
+echo ""
+echo "  ◉  Insomnia"
+echo "     Your Mac will stay awake with the lid closed."
+echo ""
+
+# ---------- watcher (runs as root, restores sleep when the flag file goes away) ----------
+cat > "$DIR/watchdog.sh" <<'WATCHDOG'
+#!/bin/bash
+# $1 = flag file, $2 = menu bar PID, $3 = reason file
+FLAG="$1"; PID="$2"; REASON="$3"
+/usr/bin/pmset -a disablesleep 1
+while [ -f "$FLAG" ]; do
+  if ! kill -0 "$PID" 2>/dev/null; then rm -f "$FLAG"; break; fi
+  BATT="$(/usr/bin/pmset -g batt)"
+  if echo "$BATT" | grep -q "Battery Power"; then
+    PCT="$(echo "$BATT" | grep -Eo '[0-9]+%' | head -1 | tr -d '%')"
+    if [ -n "$PCT" ] && [ "$PCT" -le 20 ]; then
+      echo "battery" > "$REASON"; chmod 666 "$REASON" 2>/dev/null
+      rm -f "$FLAG"; break
+    fi
+  fi
+  sleep 5
+done
+/usr/bin/pmset -a disablesleep 0
+WATCHDOG
+
+# ---------- menu bar icon (JavaScript for Automation, built into macOS) ----------
+cat > "$DIR/menubar.js" <<'MENUBAR'
+ObjC.import('Cocoa');
+
+const DIR = $.NSHomeDirectory().js + '/.insomnia';
+const FLAG = DIR + '/on';
+const REASON = DIR + '/reason';
+const fm = $.NSFileManager.defaultManager;
+const sys = Application.currentApplication();
+sys.includeStandardAdditions = true;
+
+const app = $.NSApplication.sharedApplication;
+app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
+
+const item = $.NSStatusBar.systemStatusBar.statusItemWithLength($.NSVariableStatusItemLength);
+let since = new Date();
+
+function isOn() { return fm.fileExistsAtPath(FLAG); }
+function reason() {
+  if (!fm.fileExistsAtPath(REASON)) return '';
+  return $.NSString.stringWithContentsOfFileEncodingError(REASON, $.NSUTF8StringEncoding, null).js.trim();
+}
+function timeStr(d) {
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function setIcon(on) {
+  let img = null;
+  try { img = $.NSImage.imageWithSystemSymbolNameAccessibilityDescription(on ? 'eye' : 'eye.slash', 'Insomnia'); } catch (e) {}
+  if (img && !img.isNil()) {
+    img.setTemplate(true);
+    item.button.setImage(img);
+    item.button.setTitle('');
+  } else {
+    item.button.setTitle(on ? '◉' : '◌');
+  }
+}
+
+ObjC.registerSubclass({
+  name: 'InsomniaTarget',
+  methods: {
+    'toggle:': { types: ['void', ['id']], implementation: function () {
+      if (isOn()) {
+        fm.removeItemAtPathError(FLAG, null);      // watcher restores sleep within ~5s
+      } else {
+        turnOn();
+      }
+      refresh();
+    }},
+    'quit:': { types: ['void', ['id']], implementation: function () {
+      fm.removeItemAtPathError(FLAG, null);
+      app.terminate(null);
+    }},
+    'tick:': { types: ['void', ['id']], implementation: function () { refresh(); } }
+  }
+});
+const target = $.InsomniaTarget.alloc.init;
+
+function turnOn() {
+  const pid = $.NSProcessInfo.processInfo.processIdentifier;
+  fm.removeItemAtPathError(REASON, null);
+  $('').writeToFileAtomicallyEncodingError(FLAG, true, $.NSUTF8StringEncoding, null);
+  try {
+    sys.doShellScript(
+      "nohup /bin/bash '" + DIR + "/watchdog.sh' '" + FLAG + "' " + pid + " '" + REASON + "' >/dev/null 2>&1 &",
+      { administratorPrivileges: true, withPrompt: 'Insomnia needs your password to keep your Mac awake with the lid closed.' }
+    );
+    since = new Date();
+  } catch (e) {
+    fm.removeItemAtPathError(FLAG, null);        // cancelled
+  }
+}
+
+// ----- menu -----
+const menu = $.NSMenu.alloc.init;
+menu.setAutoenablesItems(false);
+
+function addItem(title, action, enabled) {
+  const mi = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(title, action || null, '');
+  if (action) mi.setTarget(target);
+  mi.setEnabled(enabled !== false);
+  menu.addItem(mi);
+  return mi;
+}
+
+const header = addItem('Insomnia', null, false);
+header.setAttributedTitle($.NSAttributedString.alloc.initWithStringAttributes('Insomnia',
+  $.NSDictionary.dictionaryWithObjectForKey($.NSFont.boldSystemFontOfSize(13), $.NSFontAttributeName)));
+const status = addItem('', null, false);
+const detail = addItem('', null, false);
+menu.addItem($.NSMenuItem.separatorItem);
+const toggle = addItem('', 'toggle:');
+menu.addItem($.NSMenuItem.separatorItem);
+addItem('Quit and let it sleep', 'quit:');
+item.setMenu(menu);
+
+function refresh() {
+  const on = isOn();
+  setIcon(on);
+  if (on) {
+    status.setTitle('●  Awake: lid can close');
+    detail.setTitle('Since ' + timeStr(since) + ' · turns off at 20% battery');
+    toggle.setTitle('Let it sleep');
+  } else {
+    const r = reason();
+    status.setTitle('○  Sleeping normally');
+    detail.setTitle(r === 'battery' ? 'Turned off: battery reached 20%' : 'Closing the lid will sleep your Mac');
+    toggle.setTitle('Keep awake…');
+  }
+}
+
+refresh();
+$.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(3, target, 'tick:', $(), true);
+app.run;
+MENUBAR
+
+# ---------- start ----------
+# Stop an older Insomnia icon if one is running
+pkill -f "$DIR/menubar.js" 2>/dev/null || true
+sleep 0.3
+
+touch "$FLAG"
+nohup /usr/bin/osascript -l JavaScript "$DIR/menubar.js" >/dev/null 2>&1 &
+MENU_PID=$!
+disown "$MENU_PID" 2>/dev/null || true
+
+echo "  Enter your Mac password (it won't show as you type):"
+if ! sudo -v < /dev/tty; then
+  rm -f "$FLAG"; kill "$MENU_PID" 2>/dev/null || true
+  echo "  Cancelled. Nothing was changed."; exit 1
+fi
+sudo -b nohup /bin/bash "$DIR/watchdog.sh" "$FLAG" "$MENU_PID" "$DIR/reason" >/dev/null 2>&1
+
+echo ""
+echo "  ✓ Insomnia is on. Look for the eye icon in your menu bar."
+echo "    Close the lid whenever you like. Your tasks keep running."
+echo "    Turns itself off at 20% battery. Click the eye to turn it off."
+echo ""

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insomnia: close the lid, keep it running</title>
+<meta name="description" content="Keep your Mac or Windows laptop awake with the lid closed, so AI tasks, downloads and builds keep running. No install, no account.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cobalt:#1116aa;
+  --cobalt-deep:#0b0f86;
+  --ink:#0c0c14;
+  --muted:#6b6b78;
+  --line:#e4e4ea;
+  --frame:#d9d9de;
+  --paper:#ffffff;
+  --soft:#f4f4f7;
+  --serif:"Instrument Serif", Georgia, serif;
+  --sans:"Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--frame);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;padding:14px}
+.page{background:var(--paper);max-width:1480px;margin:0 auto;overflow:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.wrap{padding:0 28px}
+
+/* ---------- hero ---------- */
+.hero{position:relative;height:clamp(420px,62vw,720px);margin:10px 10px 0;overflow:hidden;
+  background:
+    url("assets/hero.jpg") center/cover no-repeat,
+    radial-gradient(ellipse 30% 22% at 22% 30%, rgba(255,240,250,.55), transparent 70%),
+    radial-gradient(ellipse 26% 18% at 78% 22%, rgba(255,232,245,.45), transparent 70%),
+    radial-gradient(ellipse 40% 20% at 60% 88%, rgba(255,225,240,.55), transparent 70%),
+    radial-gradient(ellipse 35% 18% at 12% 85%, rgba(250,220,240,.45), transparent 70%),
+    linear-gradient(180deg,#1a1fd0,#2328c9 50%,#3a2fb8);}
+.nav{position:absolute;inset:16px 16px auto 16px;display:flex;justify-content:space-between;align-items:flex-start;z-index:5}
+.brand{display:flex;align-items:stretch;background:#fff;border:1.5px solid var(--cobalt);height:52px;width:min(352px,58vw);position:relative}
+.brand a{display:flex;align-items:center;gap:10px;padding:0 16px;flex:1;font-size:21px;font-weight:500;letter-spacing:-.02em;color:var(--ink)}
+.brand svg{width:22px;height:22px}
+.burger{width:52px;background:var(--cobalt);display:grid;place-items:center}
+.burger span{display:block;width:20px;height:1.5px;background:#fff;box-shadow:0 -6px 0 #fff, 0 0 0 transparent;margin-top:6px;transition:.2s}
+.burger[aria-expanded="true"] span{box-shadow:none;transform:rotate(45deg) translate(-2px,-2px)}
+.burger[aria-expanded="true"] span::after{content:"";display:block;width:20px;height:1.5px;background:#fff;transform:rotate(-90deg)}
+.menu{position:absolute;top:100%;left:-1.5px;right:-1.5px;background:#fff;border:1.5px solid var(--cobalt);border-top:0;display:none}
+.menu.open{display:block}
+.menu a{display:block;padding:13px 16px;font-size:15px;border-top:1px solid var(--line)}
+.menu a:hover{background:var(--soft);color:var(--cobalt)}
+.nav-right{display:flex;align-items:center;gap:26px;color:#fff;font-size:15px;padding-top:6px}
+.nav-right a:hover{opacity:.8}
+.btn-outline{border:1px solid rgba(255,255,255,.75);padding:11px 26px}
+.btn-outline:hover{background:rgba(255,255,255,.12)}
+
+/* ---------- intro ---------- */
+.intro{text-align:center;padding:42px 24px 40px}
+.proof{display:inline-flex;align-items:center;gap:14px;color:#55556a;font-size:15px}
+.proof::before,.proof::after{content:"";width:90px;height:1px;background:linear-gradient(90deg,transparent,#cfcfd8)}
+.proof::after{transform:scaleX(-1)}
+.dots{display:flex}
+.dots i{width:24px;height:24px;border-radius:50%;background:var(--cobalt);border:2px solid #fff;margin-left:-7px;display:grid;place-items:center}
+.dots i:first-child{margin-left:0}
+.dots svg{width:13px;height:13px}
+.sep{width:1px;height:16px;background:#cfcfd8}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(46px,6.6vw,84px);line-height:.98;letter-spacing:-.035em;margin-top:26px}
+.lede{max-width:560px;margin:22px auto 0;color:var(--muted);font-size:17px;line-height:1.55}
+.cta-row{display:flex;gap:10px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 26px;font-size:15px;font-weight:500;transition:.15s}
+.btn-blue{background:var(--cobalt);color:#fff}
+.btn-blue:hover{background:var(--cobalt-deep)}
+.btn-line{border:1px solid var(--cobalt);color:var(--cobalt)}
+.btn-line:hover{background:var(--soft)}
+
+/* ---------- task strip ---------- */
+.strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;margin-top:12px}
+.track{display:flex;width:max-content;animation:slide 38s linear infinite}
+.strip:hover .track{animation-play-state:paused}
+.cell{width:232px;height:72px;border-right:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:10px;color:#7a7a88;font-size:16px;font-weight:500;letter-spacing:-.01em}
+.cell svg{width:20px;height:20px;stroke:#8a8a98}
+@keyframes slide{to{transform:translateX(-50%)}}
+
+/* ---------- how it works ---------- */
+.how{display:grid;grid-template-columns:1fr 1fr;gap:56px;padding:110px 28px 90px;align-items:start}
+.tabs{display:flex;background:var(--cobalt);padding:5px;gap:4px;width:min(600px,100%)}
+.tab{flex:1;padding:11px 8px;color:#fff;font-size:14.5px;transition:.15s}
+.tab:hover{background:rgba(255,255,255,.1)}
+.tab[aria-selected="true"]{background:#fff;color:var(--ink)}
+.panel{display:none;padding-top:44px}
+.panel.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(40px,4.4vw,58px);line-height:1.02;letter-spacing:-.03em}
+.panel p.d{color:#55556a;font-size:16.5px;line-height:1.6;margin-top:16px;max-width:470px}
+.cmd{margin-top:26px;border:1px solid var(--line);background:var(--soft);display:flex;align-items:stretch;max-width:600px}
+.cmd code{flex:1;font-family:var(--mono);font-size:13px;line-height:1.55;padding:15px 16px;color:#22223a;word-break:break-all}
+.cmd code .k{color:var(--cobalt)}
+.copy{background:var(--cobalt);color:#fff;padding:0 20px;font-size:14px;font-weight:500;min-width:96px}
+.copy:hover{background:var(--cobalt-deep)}
+.copy.done{background:#0e7a4b}
+.hint{font-size:13.5px;color:var(--muted);margin-top:12px;line-height:1.55;max-width:560px}
+.hint b{color:var(--ink);font-weight:500}
+kbd{font-family:var(--mono);font-size:12px;border:1px solid #d4d4dc;border-bottom-width:2px;padding:1px 6px;background:#fff;color:var(--ink)}
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:28px 36px;margin-top:56px;max-width:560px}
+.feat{display:grid;grid-template-columns:20px 1fr;gap:4px 12px}
+.feat svg{width:18px;height:18px;stroke:var(--cobalt);margin-top:2px}
+.feat b{font-weight:500;font-size:15.5px}
+.feat span{grid-column:2;color:#8a8a98;font-size:14px;line-height:1.45}
+.view{position:relative;aspect-ratio:1/0.87;overflow:hidden;
+  background:
+    url("assets/statues.jpg") center/cover no-repeat,
+    radial-gradient(ellipse 40% 30% at 25% 75%, rgba(255,230,240,.6), transparent 70%),
+    radial-gradient(ellipse 35% 25% at 80% 85%, rgba(250,220,240,.5), transparent 70%),
+    radial-gradient(circle at 58% 62%, #e9e7ff 0 4%, rgba(233,231,255,.35) 6%, transparent 9%),
+    linear-gradient(170deg,#1b20c4,#3b33b8 70%,#7a5fb8);}
+.mock{position:absolute;top:28px;right:28px;width:min(330px,62%);background:rgba(255,255,255,.28);padding:9px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.bar{background:rgba(255,255,255,.92);height:30px;display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:0 12px;font-size:12px;color:#333}
+.bar .eye{background:var(--cobalt);color:#fff;border-radius:4px;padding:3px 6px;display:grid;place-items:center}
+.bar .eye svg{width:16px;height:12px}
+.dd{background:#fff;margin-top:6px;padding:8px 0;box-shadow:0 12px 30px rgba(10,10,60,.25);font-size:13px}
+.dd div{padding:6px 14px}
+.dd .t{font-family:var(--serif);font-size:20px;letter-spacing:-.01em;padding-bottom:2px}
+.dd .s{color:#1b1b2b;display:flex;align-items:center;gap:7px}
+.dd .s i{width:7px;height:7px;border-radius:50%;background:#18a058;box-shadow:0 0 0 3px rgba(24,160,88,.18)}
+.dd .m{color:#9090a0;font-size:12px}
+.dd hr{border:0;border-top:1px solid #ececf2;margin:6px 0}
+.dd .a{color:var(--cobalt)}
+.dd .a.hl{background:var(--cobalt);color:#fff}
+.tray .bar{justify-content:flex-end}
+.caption{position:absolute;left:24px;bottom:22px;color:#fff;font-size:13px;opacity:.85;max-width:60%}
+
+/* ---------- banner ---------- */
+.banner{margin:0 28px;position:relative;min-height:440px;color:#fff;display:flex;align-items:flex-end;padding:56px 48px;overflow:hidden;
+  background:
+    url("assets/night.jpg") center/cover no-repeat,
+    radial-gradient(1.2px 1.2px at 70% 20%, #fff, transparent),
+    radial-gradient(1px 1px at 82% 40%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 90% 15%, #fff, transparent),
+    radial-gradient(1px 1px at 63% 55%, #fff, transparent),
+    radial-gradient(ellipse 30% 40% at 20% 70%, rgba(255,225,240,.35), transparent 70%),
+    linear-gradient(100deg,#1c22c8 0 52%,#060a3a 52%);}
+.banner h2{font-size:clamp(40px,5vw,68px);max-width:760px}
+.banner p{margin-top:16px;font-size:16.5px;opacity:.85;max-width:520px;line-height:1.55}
+.banner .btn{margin-top:26px;background:#fff;color:var(--cobalt)}
+.banner .btn:hover{background:#ececff}
+
+/* ---------- safety + faq ---------- */
+.safety{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:110px}
+.safety div{padding:40px 28px;border-right:1px solid var(--line)}
+.safety div:last-child{border-right:0}
+.safety .n{font-family:var(--serif);font-size:58px;letter-spacing:-.03em;color:var(--cobalt);line-height:1}
+.safety b{display:block;font-weight:500;margin-top:14px;font-size:16px}
+.safety p{color:var(--muted);font-size:14.5px;line-height:1.55;margin-top:6px}
+.faq{display:grid;grid-template-columns:1fr 1.4fr;gap:56px;padding:110px 28px}
+.faq .sub{color:var(--muted);margin-top:14px;font-size:16px;line-height:1.55;max-width:360px}
+details{border-top:1px solid var(--line);padding:22px 0}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;font-family:var(--serif);font-size:25px;letter-spacing:-.015em}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-family:var(--sans);font-weight:300;color:var(--cobalt);font-size:26px;line-height:1;transition:.2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{color:#55556a;font-size:15.5px;line-height:1.65;margin-top:12px;max-width:640px}
+details code{font-family:var(--mono);font-size:13px;background:var(--soft);padding:2px 6px}
+
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--line);padding:56px 28px 36px;display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}
+.big{font-family:var(--serif);font-size:clamp(70px,11vw,170px);line-height:.8;letter-spacing:-.05em;color:var(--cobalt)}
+.flinks{display:flex;gap:26px;font-size:14.5px;color:var(--muted)}
+.flinks a:hover{color:var(--cobalt)}
+.fine{width:100%;font-size:12.5px;color:#9a9aa8;margin-top:10px}
+
+@media (max-width:900px){
+  body{padding:8px}
+  .how,.faq{grid-template-columns:1fr;gap:44px;padding-top:80px;padding-bottom:70px}
+  .nav-right .gh{display:none}
+  .safety{grid-template-columns:1fr}
+  .safety div{border-right:0;border-bottom:1px solid var(--line)}
+  .banner{margin:0 12px;padding:40px 26px}
+  .feats{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .wrap,.how,.faq,footer{padding-left:18px;padding-right:18px}
+  .tab{font-size:13px;padding:10px 4px}
+  .proof::before,.proof::after{display:none}
+  .nav-right{display:none}
+  .brand{width:100%}
+  .view{aspect-ratio:auto;min-height:420px}
+  .mock{width:auto;left:20px;right:20px;top:20px}
+}
+@media (prefers-reduced-motion:reduce){.track{animation:none}}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HERO -->
+  <header class="hero" role="img" aria-label="A surreal painted sky with an eye peering through a torn hole">
+    <nav class="nav">
+      <div class="brand">
+        <a href="#top" id="top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1116aa" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3" fill="#1116aa"/></svg>
+          Insomnia
+        </a>
+        <button class="burger" aria-label="Open menu" aria-expanded="false" id="burger"><span></span></button>
+        <div class="menu" id="menu">
+          <a href="#how">How it works</a>
+          <a href="#off">Turn it off</a>
+          <a href="#safety">Safety</a>
+          <a href="#faq">FAQ</a>
+          <a href="https://github.com/Bharathshiva24/Insomnia" target="_blank" rel="noopener">Source on GitHub</a>
+        </div>
+      </div>
+      <div class="nav-right">
+        <a class="gh" href="https://github.com/Bharathshiva24/Insomnia" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn-outline" href="#how">Get started</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- INTRO -->
+  <section class="intro">
+    <div class="proof">
+      <span class="dots">
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6" fill="#fff"/></svg></i>
+        <i><svg viewBox="0 0 24 24" fill="#fff"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></i>
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" fill="#fff"/></svg></i>
+      </span>
+      <span class="sep"></span>
+      <span>Free · No install · No account</span>
+    </div>
+    <h1>Close the lid.<br>Keep it running.</h1>
+    <p class="lede">Insomnia keeps your Mac or Windows laptop awake with the lid shut, so AI tasks, downloads and builds keep going. Copy one command, paste it, done.</p>
+    <div class="cta-row">
+      <a class="btn btn-blue" href="#how" id="heroCta">Keep my laptop awake</a>
+      <a class="btn btn-line" href="#faq">How is this safe?</a>
+    </div>
+  </section>
+
+  <!-- TASK STRIP -->
+  <div class="strip" aria-label="Works for">
+    <div class="track" id="track"></div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <section class="how" id="how">
+    <div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="mac" aria-selected="true">Mac</button>
+        <button class="tab" role="tab" data-tab="win" aria-selected="false">Windows</button>
+        <button class="tab" role="tab" data-tab="off" aria-selected="false">Turn off</button>
+        <button class="tab" role="tab" data-tab="safe" aria-selected="false">Safety</button>
+      </div>
+
+      <div class="panel on" data-panel="mac">
+        <h2>Wake your Mac<br>in one paste</h2>
+        <p class="d">Copy the command, open Terminal and paste it. Type your Mac password once, and an eye appears in your menu bar. That's your sign it's working.</p>
+        <div class="cmd"><code id="cmd-mac"><span class="k">curl</span> -fsSL https://raw.githubusercontent.com/Bharathshiva24/Insomnia/main/scripts/mac.sh | <span class="k">bash</span></code><button class="copy" data-copy="cmd-mac">Copy</button></div>
+        <p class="hint">Open Terminal: press <kbd>⌘</kbd> <kbd>Space</kbd>, type <b>Terminal</b>, press <kbd>Return</kbd>. Paste with <kbd>⌘</kbd> <kbd>V</kbd>, then press <kbd>Return</kbd>. Your password won't show as you type. That's normal.</p>
+      </div>
+
+      <div class="panel" data-panel="win">
+        <h2>Wake your PC<br>in one paste</h2>
+        <p class="d">Copy the command, open PowerShell and paste it. Click <b>Yes</b> when Windows asks to allow changes, and an eye appears in your system tray.</p>
+        <div class="cmd"><code id="cmd-win"><span class="k">irm</span> https://raw.githubusercontent.com/Bharathshiva24/Insomnia/main/scripts/windows.ps1 | <span class="k">iex</span></code><button class="copy" data-copy="cmd-win">Copy</button></div>
+        <p class="hint">Open PowerShell: press <kbd>Win</kbd>, type <b>PowerShell</b>, press <kbd>Enter</kbd>. Right-click to paste, then press <kbd>Enter</kbd>. Don't see the eye? Click <kbd>^</kbd> next to the clock.</p>
+      </div>
+
+      <div class="panel" data-panel="off" id="off">
+        <h2>Let it sleep<br>again</h2>
+        <p class="d">The easy way: click the eye icon and choose <b>Quit and let it sleep</b>. Your original settings come back. If the icon is gone, for example after a restart, paste the command for your system.</p>
+        <div class="cmd"><code id="cmd-macoff"><span class="k">curl</span> -fsSL https://raw.githubusercontent.com/Bharathshiva24/Insomnia/main/scripts/mac-off.sh | <span class="k">bash</span></code><button class="copy" data-copy="cmd-macoff">Mac</button></div>
+        <div class="cmd" style="margin-top:10px"><code id="cmd-winoff"><span class="k">irm</span> https://raw.githubusercontent.com/Bharathshiva24/Insomnia/main/scripts/windows-off.ps1 | <span class="k">iex</span></code><button class="copy" data-copy="cmd-winoff">Windows</button></div>
+      </div>
+
+      <div class="panel" data-panel="safe">
+        <h2>Awake, but<br>never reckless</h2>
+        <p class="d">Insomnia turns itself off when you're on battery and it drops to 20%. It only changes your sleep settings, and puts back exactly what you had when you quit. Every line it runs is open to read on GitHub.</p>
+        <p class="hint"><b>Keep it ventilated.</b> A closed laptop working hard inside a bag can overheat. Leave it on a desk, ideally plugged in.</p>
+      </div>
+
+      <div class="feats">
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="#1116aa" stroke="none"/></svg><b>No install</b><span>One command. Nothing added to your apps.</span></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg><b>Menu bar eye</b><span>See at a glance that it's on.</span></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 11v2"/><path d="M7 10v4"/></svg><b>Battery guard</b><span>Turns off by itself at 20%.</span></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><b>Undo anytime</b><span>Your original settings, restored.</span></div>
+      </div>
+    </div>
+
+    <div class="view" id="view">
+      <div class="mock" id="mock"></div>
+      <p class="caption" id="caption">This is what you'll see in your menu bar.</p>
+    </div>
+  </section>
+
+  <!-- BANNER -->
+  <section class="banner">
+    <div>
+      <h2>Your laptop doesn't need sleep. It has work to do.</h2>
+      <p>Start a long AI run, close the lid and walk away. It'll still be working when you get back.</p>
+      <a class="btn" href="#how">Copy the command</a>
+    </div>
+  </section>
+
+  <!-- SAFETY NUMBERS -->
+  <div class="safety" id="safety">
+    <div><span class="n">0</span><b>Things installed</b><p>A few small files in a hidden folder in your home folder. No app, no background service, no login item.</p></div>
+    <div><span class="n">20%</span><b>Battery cut-off</b><p>On battery, Insomnia lets your laptop sleep again before it runs flat.</p></div>
+    <div><span class="n">1</span><b>Click to undo</b><p>Quit from the eye icon and your original sleep settings come straight back.</p></div>
+  </div>
+
+  <!-- FAQ -->
+  <section class="faq" id="faq">
+    <div>
+      <h2>Questions,<br>answered</h2>
+      <p class="sub">It's always wise to ask before pasting a command from a website. Here's exactly what this one does.</p>
+    </div>
+    <div>
+      <details open><summary>What does the command actually do?</summary>
+        <p>On Mac it runs <code>pmset -a disablesleep 1</code>, the built-in setting that stops sleep, and shows the eye in your menu bar. On Windows it sets "When I close the lid" to <b>Do nothing</b> and turns off idle sleep, after saving your current values so it can put them back. You can read every line on <a href="https://github.com/Bharathshiva24/Insomnia/tree/main/scripts" style="color:var(--cobalt)" target="_blank" rel="noopener">GitHub</a>.</p></details>
+      <details><summary>Why does it need my password?</summary>
+        <p>Changing sleep settings needs administrator rights on both Mac and Windows. Your password goes straight to your operating system. Insomnia never sees or stores it.</p></details>
+      <details><summary>Will my laptop get hot?</summary>
+        <p>It can. A closed laptop has less airflow, and long AI tasks work it hard. Keep it on a hard surface, not in a bag, and plug it in for long runs.</p></details>
+      <details><summary>What if I restart my laptop?</summary>
+        <p>The eye icon won't come back by itself after a restart. On Mac, sleep may stay off, so run the <a href="#off" style="color:var(--cobalt)">turn-off command</a> to be sure. On Windows, the turn-off command restores your saved settings.</p></details>
+      <details><summary>Does it work on every laptop?</summary>
+        <p>Mac: Apple silicon and Intel Macs with macOS 11 or later. Windows: Windows 10 and 11. Some company-managed laptops block these settings.</p></details>
+    </div>
+  </section>
+
+  <footer>
+    <div class="big">Insomnia</div>
+    <div class="flinks">
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/Bharathshiva24/Insomnia" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <p class="fine">Free and open source. Use at your own risk. Keep your laptop ventilated while it works with the lid closed.</p>
+  </footer>
+</div>
+
+<script>
+// ----- menu -----
+const burger = document.getElementById('burger'), menu = document.getElementById('menu');
+burger.addEventListener('click', () => {
+  const open = burger.getAttribute('aria-expanded') !== 'true';
+  burger.setAttribute('aria-expanded', open); menu.classList.toggle('open', open);
+});
+menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { burger.setAttribute('aria-expanded', false); menu.classList.remove('open'); }));
+
+// ----- task strip -----
+const tasks = [
+  ['AI agents','<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><rect x="7" y="7" width="10" height="10" rx="2"/>'],
+  ['Model training','<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'],
+  ['Large downloads','<path d="M12 4v12M6 11l6 6 6-6M4 20h16"/>'],
+  ['Video renders','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>'],
+  ['Code builds','<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>'],
+  ['Backups','<path d="M4 7h16v12H4zM4 7l2-3h12l2 3"/>'],
+  ['Data syncs','<path d="M20 8a8 8 0 0 0-14-3M4 16a8 8 0 0 0 14 3"/><path d="M20 3v5h-5M4 21v-5h5"/>'],
+];
+const cell = ([t, p]) => `<div class="cell"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${t}</div>`;
+document.getElementById('track').innerHTML = (tasks.map(cell).join('')).repeat(2);
+
+// ----- menu bar mock -----
+const eyeSvg = '<svg viewBox="0 0 24 16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M2 8s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 8 2 8Z"/><circle cx="12" cy="8" r="2.6" fill="#fff"/></svg>';
+const now = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+const mocks = {
+  mac: { cap: "This is what you'll see in your Mac menu bar.",
+    html: `<div class="bar"><span>92%</span><span class="eye">${eyeSvg}</span><span>${new Date().toLocaleDateString([], {weekday:'short'})} ${now}</span></div>
+    <div class="dd"><div class="t">Insomnia</div><div class="s"><i></i>Awake: lid can close</div><div class="m">Since ${now} · turns off at 20% battery</div><hr><div class="a hl">Let it sleep</div><hr><div>Quit and let it sleep</div></div>` },
+  win: { cap: "This is what you'll see in your Windows system tray.",
+    html: `<div class="dd" style="margin:0 0 6px"><div class="t">Insomnia</div><div class="s"><i></i>Awake: lid can close</div><div class="m">Since ${now} - turns off at 20% battery</div><hr><div class="a hl">Let it sleep</div><hr><div>Quit and let it sleep</div></div>
+    <div class="bar"><span>^</span><span class="eye">${eyeSvg}</span><span>ENG</span><span>${now}</span></div>` },
+  off: { cap: "Quit from the eye, and your laptop sleeps normally again.",
+    html: `<div class="bar"><span class="eye" style="background:#6e7082">${eyeSvg}</span><span>${now}</span></div>
+    <div class="dd"><div class="t">Insomnia</div><div class="s"><i style="background:#9a9aa8;box-shadow:none"></i>Sleeping normally</div><div class="m">Closing the lid will sleep your laptop</div><hr><div class="a hl">Keep awake</div><hr><div>Quit and let it sleep</div></div>` },
+};
+mocks.safe = { cap: "Turns itself off on battery at 20%.",
+  html: `<div class="bar"><span class="eye" style="background:#6e7082">${eyeSvg}</span><span>${now}</span></div>
+  <div class="dd"><div class="t">Insomnia</div><div class="s"><i style="background:#d08a00;box-shadow:0 0 0 3px rgba(208,138,0,.2)"></i>Sleeping normally</div><div class="m">Turned off: battery reached 20%</div><hr><div class="a hl">Keep awake</div><hr><div>Quit and let it sleep</div></div>` };
+
+const mock = document.getElementById('mock'), caption = document.getElementById('caption');
+function show(name) {
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.dataset.panel === name));
+  mock.innerHTML = mocks[name].html; caption.textContent = mocks[name].cap;
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => show(t.dataset.tab)));
+
+// ----- pick the visitor's system -----
+const ua = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent;
+const isWin = /win/i.test(ua);
+show(isWin ? 'win' : 'mac');
+document.getElementById('heroCta').textContent = isWin ? 'Keep my PC awake' : 'Keep my Mac awake';
+document.querySelectorAll('a[href="#off"]').forEach(a => a.addEventListener('click', () => show('off')));
+
+// ----- copy buttons -----
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  }
+}
+document.querySelectorAll('.copy').forEach(b => {
+  const label = b.textContent;
+  b.addEventListener('click', async () => {
+    const ok = await copyText(document.getElementById(b.dataset.copy).textContent.trim());
+    b.textContent = ok ? 'Copied ✓' : 'Select & copy';
+    b.classList.toggle('done', ok);
+    setTimeout(() => { b.textContent = label; b.classList.remove('done'); }, 2200);
+  });
+});
+</script>
+</body>
+</html>
