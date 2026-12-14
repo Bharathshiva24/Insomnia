@@ -119,6 +119,7 @@ function turnOn() {
 // ----- menu -----
 const menu = $.NSMenu.alloc.init;
 menu.setAutoenablesItems(false);
+try { menu.setAppearance($.NSAppearance.appearanceNamed($.NSAppearanceNameAqua)); } catch (e) {}
 
 function addItem(title, action, enabled) {
   const mi = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(title, action || null, '');
@@ -128,9 +129,68 @@ function addItem(title, action, enabled) {
   return mi;
 }
 
-const header = addItem('Insomnia', null, false);
-const status = addItem('', null, false);
-const detail = addItem('', null, false);
+function rgb(r, g, b, a) { return $.NSColor.colorWithSRGBRedGreenBlueAlpha(r / 255, g / 255, b / 255, a === undefined ? 1 : a); }
+const INK = rgb(12, 12, 20), MUTED = rgb(144, 144, 160), GREEN = rgb(24, 160, 88), GREY = rgb(150, 150, 165);
+
+function makeLabel(text, size, weight, color, x, y, w, h) {
+  const f = $.NSTextField.labelWithString(text);
+  f.setFont($.NSFont.systemFontOfSizeWeight(size, weight));
+  f.setTextColor(color);
+  f.setFrame($.NSMakeRect(x, y, w, h));
+  return f;
+}
+
+// Custom header card (falls back to plain text rows if anything fails)
+let ui = null;
+try {
+  const W = 264, H = 98;
+  const view = $.NSView.alloc.initWithFrame($.NSMakeRect(0, 0, W, H));
+
+  // Title in a serif face, like the website
+  const title = $.NSTextField.labelWithString('Insomnia');
+  let serif = null;
+  ['NewYork-Regular', 'Georgia', 'TimesNewRomanPSMT'].forEach(function (n) {
+    if (!serif || serif.isNil()) serif = $.NSFont.fontWithNameSize(n, 23);
+  });
+  title.setFont(serif && !serif.isNil() ? serif : $.NSFont.systemFontOfSizeWeight(21, 0.4));
+  title.setTextColor(INK);
+  title.setFrame($.NSMakeRect(16, 60, W - 32, 30));
+
+  const dot = $.NSView.alloc.initWithFrame($.NSMakeRect(17, 42, 9, 9));
+  dot.setWantsLayer(true);
+  dot.layer.setCornerRadius(4.5);
+
+  const statusL = makeLabel('', 13.5, 0.0, INK, 33, 36, W - 49, 20);
+  const detailL = makeLabel('', 11.5, 0.0, MUTED, 16, 14, W - 32, 16);
+
+  view.addSubview(title);
+  view.addSubview(dot);
+  view.addSubview(statusL);
+  view.addSubview(detailL);
+
+  const hi = $.NSMenuItem.alloc.init;
+  hi.setView(view);
+  menu.addItem(hi);
+
+  ui = {
+    set: function (on, statusText, detailText) {
+      dot.layer.setBackgroundColor((on ? GREEN : GREY).CGColor);
+      statusL.setStringValue(statusText);
+      detailL.setStringValue(detailText);
+    }
+  };
+} catch (e) {
+  const header = addItem('Insomnia', null, false);
+  const st = addItem('', null, false);
+  const dt = addItem('', null, false);
+  ui = {
+    set: function (on, statusText, detailText) {
+      st.setTitle((on ? '●  ' : '○  ') + statusText);
+      dt.setTitle(detailText);
+    }
+  };
+}
+
 menu.addItem($.NSMenuItem.separatorItem);
 const toggle = addItem('', 'toggle:');
 menu.addItem($.NSMenuItem.separatorItem);
@@ -141,14 +201,12 @@ function refresh() {
   const on = isOn();
   setIcon(on);
   if (on) {
-    status.setTitle('●  Awake: lid can close');
-    detail.setTitle('Since ' + timeStr(since) + ' · turns off at 20% battery');
+    ui.set(true, 'Awake: lid can close', 'Since ' + timeStr(since) + ' \u00b7 turns off at 20% battery');
     toggle.setTitle('Let it sleep');
   } else {
     const r = reason();
-    status.setTitle('○  Sleeping normally');
-    detail.setTitle(r === 'battery' ? 'Turned off: battery reached 20%' : 'Closing the lid will sleep your Mac');
-    toggle.setTitle('Keep awake…');
+    ui.set(false, 'Sleeping normally', r === 'battery' ? 'Turned off: battery reached 20%' : 'Closing the lid will sleep your Mac');
+    toggle.setTitle('Keep awake\u2026');
   }
 }
 
