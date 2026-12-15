@@ -15,6 +15,9 @@
 <meta name="twitter:image" content="https://getinsomnia.vercel.app/assets/og-image.jpg?v=2">
 <meta name="description" content="Keep your Mac or Windows laptop awake with the lid closed, so AI tasks, downloads and builds keep running. No install, no account.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#1116aa">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -43,16 +46,17 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 /* ---------- hero ---------- */
 .hero{position:relative;height:clamp(420px,62vw,720px);margin:10px 10px 0;overflow:hidden;
   background:
-    url("assets/hero.jpg") center/cover no-repeat,
     radial-gradient(ellipse 30% 22% at 22% 30%, rgba(255,240,250,.55), transparent 70%),
     radial-gradient(ellipse 26% 18% at 78% 22%, rgba(255,232,245,.45), transparent 70%),
     radial-gradient(ellipse 40% 20% at 60% 88%, rgba(255,225,240,.55), transparent 70%),
     radial-gradient(ellipse 35% 18% at 12% 85%, rgba(250,220,240,.45), transparent 70%),
     linear-gradient(180deg,#1a1fd0,#2328c9 50%,#3a2fb8);}
+.hero-bg{position:absolute;inset:-14% 0;background:url("assets/hero.jpg") center/cover no-repeat;will-change:transform;transform:translate3d(0,0,0) scale(1.06);transform-origin:50% 40%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,10,60,0) 60%,rgba(8,10,60,var(--shade,0)) 100%);pointer-events:none}
 .nav{position:absolute;inset:16px 16px auto 16px;display:flex;justify-content:space-between;align-items:flex-start;z-index:5}
 .brand{display:flex;align-items:stretch;background:#fff;border:1.5px solid var(--cobalt);height:52px;width:min(352px,58vw);position:relative}
 .brand a{display:flex;align-items:center;gap:10px;padding:0 16px;flex:1;font-size:21px;font-weight:500;letter-spacing:-.02em;color:var(--ink)}
-.brand svg{width:22px;height:22px}
+.brand img{width:28px;height:28px;display:block}
 .burger{width:52px;background:var(--cobalt);display:grid;place-items:center}
 .burger span{display:block;width:20px;height:1.5px;background:#fff;box-shadow:0 -6px 0 #fff, 0 0 0 transparent;margin-top:6px;transition:.2s}
 .burger[aria-expanded="true"] span{box-shadow:none;transform:rotate(45deg) translate(-2px,-2px)}
@@ -182,6 +186,7 @@ details code{font-family:var(--mono);font-size:13px;background:var(--soft);paddi
 
 /* ---------- footer ---------- */
 footer{border-top:1px solid var(--line);padding:56px 28px 36px;display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}
+.big img{height:.72em;width:auto;margin-right:.12em;vertical-align:-.02em}
 .big{font-family:var(--serif);font-size:clamp(70px,11vw,170px);line-height:.8;letter-spacing:-.05em;color:var(--cobalt)}
 .flinks{display:flex;gap:26px;font-size:14.5px;color:var(--muted)}
 .flinks a:hover{color:var(--cobalt)}
@@ -213,10 +218,11 @@ footer{border-top:1px solid var(--line);padding:56px 28px 36px;display:flex;just
 
   <!-- HERO -->
   <header class="hero" role="img" aria-label="A surreal painted sky with an eye peering through a torn hole">
+    <div class="hero-bg" id="heroBg" aria-hidden="true"></div>
     <nav class="nav">
       <div class="brand">
         <a href="#top" id="top">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#1116aa" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3" fill="#1116aa"/></svg>
+          <img src="assets/logo-mark.svg" alt="" width="28" height="28">
           Insomnia
         </a>
         <button class="burger" aria-label="Open menu" aria-expanded="false" id="burger"><span></span></button>
@@ -226,6 +232,7 @@ footer{border-top:1px solid var(--line);padding:56px 28px 36px;display:flex;just
           <a href="#safety">Safety</a>
           <a href="#faq">FAQ</a>
           <a href="https://github.com/Bharathshiva24/Insomnia" target="_blank" rel="noopener">Source on GitHub</a>
+          <a href="https://bharath-ayyappan.vercel.app/" target="_blank" rel="noopener">Made by Bharath ↗</a>
         </div>
       </div>
       <div class="nav-right">
@@ -347,13 +354,14 @@ footer{border-top:1px solid var(--line);padding:56px 28px 36px;display:flex;just
   </section>
 
   <footer>
-    <div class="big">Insomnia</div>
+    <div class="big"><img src="assets/logo-mark.svg" alt="">Insomnia</div>
     <div class="flinks">
       <a href="#how">How it works</a>
       <a href="#faq">FAQ</a>
       <a href="https://github.com/Bharathshiva24/Insomnia" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://bharath-ayyappan.vercel.app/" target="_blank" rel="noopener">Portfolio</a>
     </div>
-    <p class="fine">Free and open source. Use at your own risk. Keep your laptop ventilated while it works with the lid closed.</p>
+    <p class="fine">Free and open source. Use at your own risk. Keep your laptop ventilated while it works with the lid closed. Designed and built by <a href="https://bharath-ayyappan.vercel.app/" target="_blank" rel="noopener" style="color:var(--cobalt)">Bharath</a>.</p>
   </footer>
 </div>
 
@@ -365,6 +373,23 @@ burger.addEventListener('click', () => {
   burger.setAttribute('aria-expanded', open); menu.classList.toggle('open', open);
 });
 menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { burger.setAttribute('aria-expanded', false); menu.classList.remove('open'); }));
+
+// ----- hero parallax -----
+(() => {
+  const hero = document.querySelector('.hero'), bg = document.getElementById('heroBg');
+  if (!bg || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const h = hero.offsetHeight, y = Math.min(Math.max(window.scrollY, 0), h);
+    const p = y / h;                                   // 0 at top, 1 when hero has scrolled away
+    bg.style.transform = `translate3d(0, ${y * 0.4}px, 0) scale(${1.06 + p * 0.06})`;
+    hero.style.setProperty('--shade', (p * 0.55).toFixed(3));
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener('resize', update);
+  update();
+})();
 
 // ----- task strip -----
 const tasks = [
